@@ -7,7 +7,7 @@ import pygame as pg
 
 WIDTH = 1100  # ゲームウィンドウの幅
 HEIGHT = 650  # ゲームウィンドウの高さ
-NUM_OF_BOMBS = 5  # 爆弾の数
+NUM_OF_BOMBS = 5  # 【練習5：複数爆弾】画面に出す爆弾の数
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -57,7 +57,10 @@ class Bird:
         self.img = __class__.imgs[(+5, 0)]
         self.rct: pg.Rect = self.img.get_rect()
         self.rct.center = xy
-        self.dire = (+5, 0)
+        self.dire = (
+            +5,
+            0,
+        )  # 【演習4：向きに応じたビーム】こうかとんの初期向き（初期値は右向き）
 
     def change_img(self, num: int, screen: pg.Surface):
         """
@@ -83,14 +86,19 @@ class Bird:
         if check_bound(self.rct) != (True, True):
             self.rct.move_ip(-sum_mv[0], -sum_mv[1])
         if not (sum_mv[0] == 0 and sum_mv[1] == 0):
-            self.img = __class__.imgs[(sum_mv[0], sum_mv[1])]
-            self.dire = tuple(sum_mv)
+            self.img = __class__.imgs[
+                (sum_mv[0], sum_mv[1])
+            ]  # 移動方向に合わせて画像を回転
+            self.dire = tuple(
+                sum_mv
+            )  # 【演習4：向きに応じたビーム】最後に動いた方向を記憶し，ビームの発射方向に使う
         screen.blit(self.img, self.rct)
 
 
 class Beam:
     """
-    こうかとんが放つビームに関するクラス
+    【練習1：Beamクラス】こうかとんが放つビームに関するクラス
+    【演習4：向きに応じたビーム】こうかとんの向き（dire）に合わせて画像を回転させ，その方向へ飛ばす
     """
 
     def __init__(self, bird: "Bird"):
@@ -98,10 +106,13 @@ class Beam:
         ビーム画像Surfaceを生成する
         引数 bird：ビームを放つこうかとん（Birdインスタンス）
         """
-        self.vx, self.vy = bird.dire
-        angle = math.degrees(math.atan2(-self.vy, self.vx))
+        self.vx, self.vy = bird.dire  # こうかとんの向きをそのままビームの速度にする
+        angle = math.degrees(
+            math.atan2(-self.vy, self.vx)
+        )  # 速度ベクトルから回転角度（度）を求める（画面はy軸が下向きなので-vy）
         self.img = pg.transform.rotozoom(pg.image.load("fig/beam.png"), angle, 1.0)
         self.rct = self.img.get_rect()
+        # こうかとんの中心から，向いている方向に体1つ分ずらした位置から発射する
         self.rct.centerx = bird.rct.centerx + bird.rct.width * self.vx // 5
         self.rct.centery = bird.rct.centery + bird.rct.height * self.vy // 5
 
@@ -117,7 +128,7 @@ class Beam:
 
 class Bomb:
     """
-    爆弾に関するクラス
+    画面内を跳ね回る爆弾に関するクラス
     """
 
     def __init__(self, color: tuple[int, int, int], rad: int):
@@ -128,7 +139,7 @@ class Bomb:
         """
         self.img = pg.Surface((2 * rad, 2 * rad))
         pg.draw.circle(self.img, color, (rad, rad), rad)
-        self.img.set_colorkey((0, 0, 0))
+        self.img.set_colorkey((0, 0, 0))  # 黒を透過して円だけ表示する
         self.rct = self.img.get_rect()
         self.rct.center = random.randint(0, WIDTH), random.randint(0, HEIGHT)
         self.vx, self.vy = +5, +5
@@ -138,7 +149,7 @@ class Bomb:
         爆弾を速度ベクトルself.vx, self.vyに基づき移動させる
         引数 screen：画面Surface
         """
-        yoko, tate = check_bound(self.rct)
+        yoko, tate = check_bound(self.rct)  # 画面端に当たったら速度を反転して跳ね返る
         if not yoko:
             self.vx *= -1
         if not tate:
@@ -149,7 +160,7 @@ class Bomb:
 
 class Score:
     """
-    スコアに関するクラス
+    【演習1：スコア表示】撃ち落とした爆弾の数を画面左下に表示するクラス
     """
 
     def __init__(self):
@@ -174,7 +185,7 @@ class Score:
 
 class Explosion:
     """
-    爆発に関するクラス
+    【演習3：爆発エフェクト】爆弾を撃ち落とした位置に爆発画像を一定時間表示するクラス
     """
 
     def __init__(self, bomb: "Bomb", life: int):
@@ -184,7 +195,10 @@ class Explosion:
         引数2 life：爆発の寿命（フレーム数）
         """
         img = pg.image.load("fig/explosion.gif")
-        self.imgs = [img, pg.transform.flip(img, True, True)]
+        self.imgs = [
+            img,
+            pg.transform.flip(img, True, True),
+        ]  # 元画像と上下左右反転画像を交互に出してチカチカさせる
         self.rct = img.get_rect()
         self.rct.center = bomb.rct.center
         self.life = life
@@ -194,9 +208,13 @@ class Explosion:
         爆発を画面に表示する
         引数 screen：画面Surface
         """
-        self.life -= 1
+        self.life -= (
+            1  # 1フレームごとに寿命を減らし，0になったらmainのリストから消される
+        )
         if self.life > 0:
-            screen.blit(self.imgs[self.life // 10 % 2], self.rct)
+            screen.blit(
+                self.imgs[self.life // 10 % 2], self.rct
+            )  # 10フレームごとに画像を切り替える
 
 
 def main():
@@ -205,8 +223,8 @@ def main():
     bg_img = pg.image.load("fig/pg_bg.jpg")
     bird = Bird((300, 200))
     bombs = [Bomb((255, 0, 0), 10) for _ in range(NUM_OF_BOMBS)]  # 複数の爆弾を生成
-    beams = []
-    explosions = []
+    beams = []  # 【演習2：複数ビーム】同時に複数のビームを撃てるようリストで管理
+    explosions = []  # 【演習3：爆発エフェクト】表示中の爆発のリスト
     score = Score()
     clock = pg.time.Clock()
     tmr = 0
@@ -215,7 +233,7 @@ def main():
             if event.type == pg.QUIT:
                 return
             if event.type == pg.KEYDOWN and event.key == pg.K_SPACE:
-                # スペースキー押下でBeamクラスのインスタンス生成
+                # 【練習1：Beamクラス】スペースキー押下でBeamクラスのインスタンス生成（演習2でリストに追加する形に変更）
                 beams.append(Beam(bird))
         screen.blit(bg_img, [0, 0])
 
@@ -223,18 +241,22 @@ def main():
             for j, beam in enumerate(beams):
                 if beam is not None and bomb is not None:
                     if beam.rct.colliderect(bomb.rct):
-                        # ビームと爆弾が衝突したら，ビームと爆弾を消す
+                        # 【練習2：ビームと爆弾の衝突】ビームと爆弾が衝突したら，ビームと爆弾を消す（ループ中に要素を消せないのでNoneを入れておく）
                         bombs[i] = None
                         beams[j] = None
-                        explosions.append(Explosion(bomb, 100))
-                        score.score += 1
-                        bird.change_img(6, screen)
+                        explosions.append(
+                            Explosion(bomb, 100)
+                        )  # 【演習3：爆発エフェクト】100フレーム表示
+                        score.score += 1  # 【演習1：スコア表示】1個撃ち落とすごとに+1
+                        bird.change_img(
+                            6, screen
+                        )  # 【練習3】撃ち落としたら喜ぶこうかとんに切り替え
                         pg.display.update()
 
         for bomb in bombs:
             if bomb is not None:
                 if bird.rct.colliderect(bomb.rct):
-                    # ゲームオーバー時に，こうかとん画像を切り替え，1秒間表示させる
+                    # 【練習4：簡易ゲームオーバー画面】こうかとんと爆弾が衝突したら，泣いているこうかとんと「Game Over」を1秒間表示して終了
                     bird.change_img(8, screen)
                     fonto = pg.font.Font(None, 80)
                     txt = fonto.render("Game Over", True, (255, 0, 0))
@@ -243,11 +265,14 @@ def main():
                     time.sleep(1)
                     return
 
+        # 衝突処理でNoneにした要素をまとめて取り除く
         bombs = [bomb for bomb in bombs if bomb is not None]
         beams = [beam for beam in beams if beam is not None]
         explosions = [explosion for explosion in explosions if explosion.life > 0]
 
-        beams = [beam for beam in beams if check_bound(beam.rct) == (True, True)]
+        beams = [
+            beam for beam in beams if check_bound(beam.rct) == (True, True)
+        ]  # 【演習2：複数ビーム】画面外に出たビームを削除
 
         key_lst = pg.key.get_pressed()
         bird.update(key_lst, screen)
