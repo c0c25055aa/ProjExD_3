@@ -165,6 +165,7 @@ def main():
                 # ビームと爆弾が衝突したら，ビームと爆弾を消す
                 beam = None
                 bomb = None
+                bird.change_img(6, screen)
                 pg.display.update()
 
         if bomb is not None:
