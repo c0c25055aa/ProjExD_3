@@ -230,6 +230,7 @@ def main():
                         score.score += 1
                         bird.change_img(6, screen)
                         pg.display.update()
+                        break
 
         for bomb in bombs:
             if bomb is not None:
